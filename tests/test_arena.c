@@ -186,11 +186,16 @@ static bool capacity_ops(void) {
 
 	printf("PASS\n");
 
+	//mine: Destroying the backing buffer twice must be safe when the arena struct is retained.
+	printf("%sChecking repeated destruction of backing storage...", prefix);
+	arena_destroy(are, false);
+	arena_destroy(are, false);
+	printf("PASS\n");
+
 	// # REINITIALIZE THE SAME ARENA WITH A SMALLER CAPACITY #
 
 	printf("%sChecking in-place initialization after destruction...", prefix);
 
-	arena_destroy(are, false);
 	arena_pinit(are, remaining);
 	if (are->err != ARENA_ERR_OK) {
 		goto ARENA_CAPACITY_OPS_TEARDOWN;
@@ -212,6 +217,22 @@ ARENA_CAPACITY_OPS_TEARDOWN:
 	return ret;
 }
 
+//mine: A zero-byte request must fail when backing storage could not be allocated.
+static void alloc_without_backing_storage(void) {
+	arena_t arena = {
+		.err = ARENA_ERR_ALLOC,
+		.n = 0U,
+		.len = 0U,
+		.buffer = NULL,
+	};
+
+	printf("[HEADERPHANT] (arena): Checking zero-byte allocation without backing storage...");
+	assert(arena_alloc(&arena, 0U) == NULL);
+	assert(arena.err == ARENA_ERR_ALLOC);
+	assert(arena.n == 0U && arena.len == 0U);
+	printf("PASS\n");
+}
+
 int main(void) {
 	arena_destroy(NULL, false);
 	arena_destroy(NULL, true);
@@ -226,5 +247,6 @@ int main(void) {
 		return EXIT_FAILURE;
 	}
 
+	alloc_without_backing_storage();
 	return EXIT_SUCCESS;
 }
