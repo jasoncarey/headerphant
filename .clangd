@@ -1,0 +1,4 @@
+If:
+  PathMatch: (dsa|net|util)/.*\.h
+CompileFlags:
+  Add: [-xc-header, -std=gnu11]
