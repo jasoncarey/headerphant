@@ -97,7 +97,7 @@ make bench BENCH_ARGS="--language go --language python"
 ```
 
 ## Tests and Benchmarks
-Each header file has a set of unit tests which will check to make sure it works properly. I would also run your implementation through `valgrind` (the `test.sh` already does this) to make sure you have no memory errors.
+Each header has unit tests. Run `./test.sh` with the exercise name to build and run its tests with the memory checker for your platform.
 
 I built a reference implementation (with pretty standard optimisations, not doing anything crazy like intrinsics or SIMD) and benchmarked it against equivalent implementations in other programming languages. Check out the [benchmark results](#benchmark-results) or run `make bench` yourself and see if you can beat me!
 
@@ -227,13 +227,19 @@ A: Reviewing implementations might be a fun idea for a livestream or video serie
 
 ## Unit tests
 
-Install Make, a C compiler and Valgrind. Run `./test.sh arena` to build and
-test just `arena.h` under Memcheck. Replace `arena` with the name of the
-exercise you're working on, without the `.h`.
+Run `./test.sh arena` to build and test just `arena.h`. Replace `arena` with the
+name of the exercise you're working on, without the `.h`.
+
+- **macOS** uses AddressSanitizer and UndefinedBehaviorSanitizer with Apple's
+  Clang and Make. Install the command-line tools with `xcode-select --install`
+  if needed. To check for leaks separately, run
+  `make test_arena && leaks --atExit -- ./build/test_arena` from Terminal.
+- **Linux and WSL** use Valgrind Memcheck, including leak checks. See the Ubuntu
+  setup above for installation.
 
 Run `./test.sh` to build and test every `tests/test_*.c` in order.
 The script stops at the first failure.
-Build failures, failed tests, memory errors and any reported leaks fail the run.
+Build failures, failed tests and errors reported by the memory checker fail the run.
 
 Cross-language performance workloads: [perfo/README.md](perfo/README.md).
 

@@ -4,18 +4,28 @@ CXXFLAGS = $(CXXSTD) -Wall -Wextra -pedantic -g
 BENCH_FLAGS = -O2 -Iperfo/c
 GO = go
 
-.PHONY: all test bench potholez
+TESTS = test_arena test_bloom test_csv test_fifo test_filez test_hashmap \
+        test_linkedlist test_pool test_socket test_stringz test_vector
+
+ifeq ($(SANITIZE),1)
+TEST_BUILD_DIR = build/sanitize
+TEST_FLAGS = -fsanitize=address,undefined -fno-sanitize-recover=undefined \
+             -fno-omit-frame-pointer
+else
+TEST_BUILD_DIR = build
+endif
+
+.PHONY: all test bench potholez $(TESTS)
 
 all: test potholez
 
-test: test_arena test_bloom test_csv test_fifo test_filez test_hashmap test_linkedlist \
-      test_pool test_socket test_stringz test_vector
+test: $(TESTS)
 
 bench:
 	python3 perfo/bench.py $(BENCH_ARGS)
 
-build:
-	mkdir -p build
+build build/sanitize:
+	mkdir -p $@
 
 potholez: build/potholez
 build/potholez: game/potholez.c util/arena.h util/filez.h util/stringz.h \
@@ -24,49 +34,23 @@ build/potholez: game/potholez.c util/arena.h util/filez.h util/stringz.h \
 
 # Unit tests
 
-test_arena: build/test_arena
-build/test_arena: tests/test_arena.c util/arena.h | build
-	$(CC) $(CFLAGS) tests/test_arena.c -o build/test_arena
+$(TESTS): %: $(TEST_BUILD_DIR)/%
 
-test_bloom: build/test_bloom
-build/test_bloom: tests/test_bloom.c dsa/bloom.h | build
-	$(CC) $(CFLAGS) tests/test_bloom.c -o build/test_bloom -lm
+$(addprefix $(TEST_BUILD_DIR)/,$(TESTS)): $(TEST_BUILD_DIR)/%: tests/%.c Makefile | $(TEST_BUILD_DIR)
+	$(CC) $(CFLAGS) $(TEST_FLAGS) $< -o $@ $(TEST_LIBS)
 
-test_csv: build/test_csv
-build/test_csv: tests/test_csv.c util/csv.h util/filez.h util/stringz.h | build
-	$(CC) $(CFLAGS) tests/test_csv.c -o build/test_csv
-
-test_fifo: build/test_fifo
-build/test_fifo: tests/test_fifo.c dsa/fifo.h | build
-	$(CC) $(CFLAGS) tests/test_fifo.c -o build/test_fifo
-
-test_filez: build/test_filez
-build/test_filez: tests/test_filez.c util/filez.h util/stringz.h | build
-	$(CC) $(CFLAGS) tests/test_filez.c -o build/test_filez
-
-test_hashmap: build/test_hashmap
-build/test_hashmap: tests/test_hashmap.c dsa/hashmap.h | build
-	$(CC) $(CFLAGS) tests/test_hashmap.c -o build/test_hashmap
-
-test_linkedlist: build/test_linkedlist
-build/test_linkedlist: tests/test_linkedlist.c dsa/linkedlist.h dsa/fifo.h | build
-	$(CC) $(CFLAGS) tests/test_linkedlist.c -o build/test_linkedlist
-
-test_pool: build/test_pool
-build/test_pool: tests/test_pool.c util/pool.h dsa/fifo.h | build
-	$(CC) $(CFLAGS) tests/test_pool.c -o build/test_pool
-
-test_socket: build/test_socket
-build/test_socket: tests/test_socket.c net/socket.h | build
-	$(CC) $(CFLAGS) tests/test_socket.c -o build/test_socket
-
-test_stringz: build/test_stringz
-build/test_stringz: tests/test_stringz.c util/stringz.h | build
-	$(CC) $(CFLAGS) tests/test_stringz.c -o build/test_stringz
-
-test_vector: build/test_vector
-build/test_vector: tests/test_vector.c dsa/vector.h | build
-	$(CC) $(CFLAGS) tests/test_vector.c -o build/test_vector
+$(TEST_BUILD_DIR)/test_arena: util/arena.h
+$(TEST_BUILD_DIR)/test_bloom: dsa/bloom.h
+$(TEST_BUILD_DIR)/test_bloom: TEST_LIBS = -lm
+$(TEST_BUILD_DIR)/test_csv: util/csv.h util/filez.h util/stringz.h
+$(TEST_BUILD_DIR)/test_fifo: dsa/fifo.h
+$(TEST_BUILD_DIR)/test_filez: util/filez.h util/stringz.h
+$(TEST_BUILD_DIR)/test_hashmap: dsa/hashmap.h
+$(TEST_BUILD_DIR)/test_linkedlist: dsa/linkedlist.h dsa/fifo.h
+$(TEST_BUILD_DIR)/test_pool: util/pool.h dsa/fifo.h
+$(TEST_BUILD_DIR)/test_socket: net/socket.h
+$(TEST_BUILD_DIR)/test_stringz: util/stringz.h
+$(TEST_BUILD_DIR)/test_vector: dsa/vector.h
 
 # C benchmarks
 

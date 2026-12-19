@@ -14,15 +14,25 @@ else
 	exit "$EXIT_USAGE"
 fi
 
+os=$(uname -s)
+
 for source in "$@"; do
 	test=${source##*/}
 	test=${test%.c}
-	make "$test"
-	valgrind --tool=memcheck \
-		--leak-check=full \
-		--show-leak-kinds=all \
-		--errors-for-leak-kinds=all \
-		--track-origins=yes \
-		--error-exitcode=1 \
-		"./build/$test"
+	case "$os" in
+		Darwin)
+			make SANITIZE=1 "$test"
+			"./build/sanitize/$test"
+			;;
+		*)
+			make SANITIZE=0 "$test"
+			valgrind --tool=memcheck \
+				--leak-check=full \
+				--show-leak-kinds=all \
+				--errors-for-leak-kinds=all \
+				--track-origins=yes \
+				--error-exitcode=1 \
+				"./build/$test"
+			;;
+	esac
 done
